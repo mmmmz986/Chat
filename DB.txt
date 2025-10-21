@@ -1,0 +1,66 @@
+-- 데이터베이스 생성
+CREATE DATABASE IF NOT EXISTS chat_db
+    DEFAULT CHARACTER SET utf8mb4
+    COLLATE utf8mb4_general_ci;
+
+USE chat_db;
+
+-- ==========================================
+-- user (회원) 테이블
+-- ==========================================
+CREATE TABLE user (
+    pk_id INT AUTO_INCREMENT PRIMARY KEY COMMENT '식별용 ID',
+    id VARCHAR(20) NOT NULL UNIQUE COMMENT '로그인 ID',
+    password VARCHAR(64) NOT NULL COMMENT '비밀번호(SHA256)',
+    nickname VARCHAR(50) NOT NULL UNIQUE COMMENT '표시용 닉네임 (중복 불가)',
+    created_at INT NOT NULL COMMENT '가입 시각(UNIX TIME)'
+) ENGINE=InnoDB 
+  DEFAULT CHARSET=utf8mb4 
+  COLLATE=utf8mb4_general_ci
+  COMMENT='회원 정보 테이블';
+
+-- ==========================================
+-- chatroom (채팅방) 테이블
+-- ==========================================
+CREATE TABLE chatroom (
+    room_id INT AUTO_INCREMENT PRIMARY KEY COMMENT '채팅방 고유번호',
+    room_name VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '채팅방 이름',
+    room_type INT NOT NULL COMMENT '0=open, 1=group',
+    creator_id INT NOT NULL COMMENT '생성자 ID',
+    created_at INT NOT NULL COMMENT '생성 시각(UNIX TIME)',
+    FOREIGN KEY (creator_id) REFERENCES user(pk_id) ON DELETE CASCADE
+) ENGINE=InnoDB 
+  DEFAULT CHARSET=utf8mb4 
+  COLLATE=utf8mb4_general_ci
+  COMMENT='채팅방 정보 테이블';
+
+-- ==========================================
+-- chat_message (메시지) 테이블
+-- ==========================================
+CREATE TABLE chat_message (
+    message_id INT AUTO_INCREMENT PRIMARY KEY COMMENT '메시지 고유번호',
+    room_id INT NOT NULL COMMENT '방 ID',
+    sender_id INT NOT NULL COMMENT '보낸 사용자 ID',
+    message TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '메시지 내용',
+    send_at INT NOT NULL COMMENT '전송 시각(UNIX TIME)',
+    FOREIGN KEY (room_id) REFERENCES chatroom(room_id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_id) REFERENCES user(pk_id) ON DELETE CASCADE
+) ENGINE=InnoDB 
+  DEFAULT CHARSET=utf8mb4 
+  COLLATE=utf8mb4_general_ci
+  COMMENT='채팅 메시지 기록 테이블';
+
+-- ==========================================
+-- 초기 데이터 삽입
+-- ==========================================
+-- 테스트 유저
+INSERT INTO user (id, password, nickname, created_at)
+VALUES ('admin', SHA2('1234', 256), '관리자', UNIX_TIMESTAMP());
+
+-- 공개 채팅방
+INSERT INTO chatroom (room_name, room_type, creator_id, created_at)
+VALUES ('Public Chat Room', 0, 1, UNIX_TIMESTAMP());
+
+-- 확인
+SELECT * FROM user;
+SELECT * FROM chatroom;

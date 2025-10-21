@@ -1,0 +1,9 @@
+서버 빌드
+gcc server.c -o Server -I/usr/include/mysql -lmysqlclient -lssl -lcrypto
+실행
+./Server 8080(port)
+
+클라이언트 빌드
+gcc client.c -o Client -lpthread
+실행
+./Client
