@@ -30,7 +30,7 @@ int  connection_active = 1;
 pthread_t receive_thread;
 
 int  menu_displayed_once_for_session = 0;
-char logged_in_username[USERNAME_SIZE] = "";
+char logged_in_user_id[USERNAME_SIZE] = "";
 
 // ─── 프로토타입 ───
 void* receive_messages(void* arg);
@@ -154,9 +154,9 @@ void *receive_messages(void *arg) {
 
         if (msg.type==MSG_LOGIN_SUCCESS) {
             logged_in=1;
-            strncpy(logged_in_username, msg.user_id, USERNAME_SIZE-1);
+            strncpy(logged_in_user_id, msg.user_id, USERNAME_SIZE-1);
             current_room = 0;
-            print_timestamp(); printf("로그인 성공. 사용자: %s\n", logged_in_username);
+            print_timestamp(); printf("로그인 성공. 사용자: %s\n", logged_in_user_id);
             continue;
         } else if (msg.type==MSG_LOGIN_FAIL) {
             print_timestamp(); printf("로그인 실패: %s\n", msg.content);
@@ -215,11 +215,12 @@ void *receive_messages(void *arg) {
                 print_timestamp();
                 printf("내 정보 변경 성공: %s\n", msg.content);
                 if (strlen(msg.user_id)>0) {
-                    strncpy(logged_in_username, msg.user_id, USERNAME_SIZE-1);
-                    printf("-> 새로운 사용자명: %s\n", logged_in_username);
+                    strncpy(logged_in_user_id, msg.user_id, USERNAME_SIZE-1);
+                    printf("-> 새로운 ID: %s\n", logged_in_user_id);
                 }
                 break;
-            default: /* ignore */ break;
+            default:
+                break;
         }
     }
     return NULL;
@@ -236,7 +237,7 @@ void send_message(MessageType type, const char* content, const char* target, int
     Message m; 
     memset(&m,0,sizeof(m));
     m.type = type;
-    strncpy(m.user_id, logged_in_username, USERNAME_SIZE-1);
+    strncpy(m.user_id, logged_in_user_id, USERNAME_SIZE-1);
     
     if (content) 
         strncpy(m.content, content, BUFFER_SIZE-1);
@@ -276,7 +277,7 @@ void send_chat_message(const char* content) {
     time_t now=time(NULL); 
     struct tm*t=localtime(&now);
     printf("[%02d:%02d:%02d] [본인] %s: %s\n", t->tm_hour,
-        t->tm_min, t->tm_sec, logged_in_username, content);
+        t->tm_min, t->tm_sec, logged_in_user_id, content);
     fflush(stdout);
 }
 
@@ -390,9 +391,9 @@ void handle_login_register_menu(void) {
 // 회원정보 변경
 void handle_user_info_change(void) {
     char curpw[PASSWORD_SIZE], newid[USERNAME_SIZE], newpw[PASSWORD_SIZE];
-    Message m={0}; 
-    m.type=MSG_USER_CHANGE;
-    strncpy(m.user_id, logged_in_username, USERNAME_SIZE-1);
+    Message m = {0}; 
+    m.type = MSG_USER_CHANGE;
+    strncpy(m.user_id, logged_in_user_id, USERNAME_SIZE-1);
 
     printf("════════ 내 정보 변경 ════════\n");
     if (!safe_input(curpw,sizeof(curpw),"현재 비밀번호: ")) { printf("현재 비밀번호 필요\n"); return; }

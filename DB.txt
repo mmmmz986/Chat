@@ -1,4 +1,6 @@
+-- ==========================================
 -- 데이터베이스 생성
+-- ==========================================
 CREATE DATABASE IF NOT EXISTS chat_db
     DEFAULT CHARACTER SET utf8mb4
     COLLATE utf8mb4_general_ci;
@@ -14,8 +16,8 @@ CREATE TABLE user (
     password VARCHAR(64) NOT NULL COMMENT '비밀번호(SHA256)',
     nickname VARCHAR(50) NOT NULL UNIQUE COMMENT '표시용 닉네임 (중복 불가)',
     created_at INT NOT NULL COMMENT '가입 시각(UNIX TIME)'
-) ENGINE=InnoDB 
-  DEFAULT CHARSET=utf8mb4 
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_general_ci
   COMMENT='회원 정보 테이블';
 
@@ -29,10 +31,25 @@ CREATE TABLE chatroom (
     creator_id INT NOT NULL COMMENT '생성자 ID',
     created_at INT NOT NULL COMMENT '생성 시각(UNIX TIME)',
     FOREIGN KEY (creator_id) REFERENCES user(pk_id) ON DELETE CASCADE
-) ENGINE=InnoDB 
-  DEFAULT CHARSET=utf8mb4 
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_general_ci
   COMMENT='채팅방 정보 테이블';
+
+-- ==========================================
+-- chatroom_user (채팅방 참여자) 테이블
+-- ==========================================
+CREATE TABLE chatroom_user (
+    room_id INT NOT NULL COMMENT '채팅방 ID',
+    user_id INT NOT NULL COMMENT '참여자 ID',
+    joined_at INT NOT NULL COMMENT '입장 시각(UNIX TIME)',
+    PRIMARY KEY (room_id, user_id),
+    FOREIGN KEY (room_id) REFERENCES chatroom(room_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES user(pk_id) ON DELETE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_general_ci
+  COMMENT='채팅방 참여자 관계 테이블';
 
 -- ==========================================
 -- chat_message (메시지) 테이블
@@ -45,8 +62,8 @@ CREATE TABLE chat_message (
     send_at INT NOT NULL COMMENT '전송 시각(UNIX TIME)',
     FOREIGN KEY (room_id) REFERENCES chatroom(room_id) ON DELETE CASCADE,
     FOREIGN KEY (sender_id) REFERENCES user(pk_id) ON DELETE CASCADE
-) ENGINE=InnoDB 
-  DEFAULT CHARSET=utf8mb4 
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_general_ci
   COMMENT='채팅 메시지 기록 테이블';
 
@@ -61,6 +78,14 @@ VALUES ('admin', SHA2('1234', 256), '관리자', UNIX_TIMESTAMP());
 INSERT INTO chatroom (room_name, room_type, creator_id, created_at)
 VALUES ('Public Chat Room', 0, 1, UNIX_TIMESTAMP());
 
+-- 공개 채팅방에 관리자 참여
+INSERT INTO chatroom_user (room_id, user_id, joined_at)
+VALUES (1, 1, UNIX_TIMESTAMP());
+
+-- ==========================================
 -- 확인
+-- ==========================================
 SELECT * FROM user;
 SELECT * FROM chatroom;
+SELECT * FROM chatroom_user;
+
